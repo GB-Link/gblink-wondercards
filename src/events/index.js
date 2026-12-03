@@ -72,7 +72,7 @@ export const EVENT_GROUPS = [
   },
   {
     label: 'GB-Link Team',
-    events: [dailyRedEvent, ...customWondercardEvents],
+    events: [...(dailyRedEvent ? [dailyRedEvent] : []), ...customWondercardEvents],
   },
   {
     label: 'Your save',

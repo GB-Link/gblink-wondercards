@@ -70,24 +70,35 @@ function loadExisting() {
 
 const existing = loadExisting();
 const existingKeys = Object.keys(existing).sort();
+const firstExisting = existingKeys.length ? existingKeys[0] : null;
 const lastExisting = existingKeys.length ? existingKeys[existingKeys.length - 1] : null;
 
 const today = new Date();
 today.setUTCHours(0, 0, 0, 0);
 
-// Resume after the last stored answer (re-fetch that day in case of corrections).
+// Past answers are final, but NYT still edits upcoming ones, and a bake can run before
+// a day is published: re-fetch the last week onwards (or from the last stored answer,
+// if that is older), plus every earlier day an earlier bake missed.
+const recent = addDays(today, -7);
 const from = opts.from
   ? parseYmd(opts.from)
-  : (lastExisting ? parseYmd(lastExisting) : addDays(today, -30));
+  : (lastExisting ? new Date(Math.min(parseYmd(lastExisting), recent)) : addDays(today, -30));
 const to = opts.to ? parseYmd(opts.to) : addDays(today, AHEAD_DAYS);
 
 const dates = [];
+if (!opts.from && firstExisting) {
+  for (let d = parseYmd(firstExisting); d < from; d = addDays(d, 1)) {
+    if (!(ymd(d) in existing)) dates.push(ymd(d));
+  }
+}
+const gaps = dates.length;
 for (let d = new Date(from); d <= to; d = addDays(d, 1)) dates.push(ymd(d));
 
 console.log(
-  lastExisting
-    ? `Existing answers through ${lastExisting}; fetching ${dates[0]} … ${dates[dates.length - 1]}`
-    : `No existing answers; fetching ${dates[0]} … ${dates[dates.length - 1]}`,
+  (lastExisting
+    ? `Existing answers through ${lastExisting}; fetching ${ymd(from)} … ${ymd(to)}`
+    : `No existing answers; fetching ${ymd(from)} … ${ymd(to)}`)
+    + (gaps ? ` and ${gaps} missing earlier day(s)` : ''),
 );
 
 const fetched = {};

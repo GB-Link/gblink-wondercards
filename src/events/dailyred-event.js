@@ -45,5 +45,15 @@ function buildEvent() {
   });
 }
 
-/** Built once per page load for today's local calendar date. */
-export const dailyRedEvent = buildEvent();
+/**
+ * Built once per page load for today's local calendar date; null when it can't be built,
+ * so the other cards still load.
+ */
+export const dailyRedEvent = (() => {
+  try {
+    return buildEvent();
+  } catch (err) {
+    console.error('Daily Red could not be built:', err);
+    return null;
+  }
+})();

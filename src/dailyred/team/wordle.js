@@ -13,14 +13,21 @@ export function today(now = new Date()) {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-/** Official Wordle answer for a calendar date (embedded table). */
+const WORDS = Object.values(ANSWERS)
+  .map((word) => String(word).toLowerCase())
+  .filter((word) => /^[a-z]{5}$/.test(word));
+
+/**
+ * Official Wordle answer for a calendar date (embedded table). The table only reaches as
+ * far ahead as NYT had published when the site was built, so a date it lacks gets one of
+ * its answers, picked by the date: the card keeps working until the next build.
+ */
 export function forDate(date) {
   if (!isValidDate(date)) throw new Error(`Invalid Wordle date: ${date}`);
   const word = String(ANSWERS[date] ?? '').toLowerCase();
-  if (!/^[a-z]{5}$/.test(word)) {
-    throw new Error(`No embedded Wordle answer for ${date}.`);
-  }
-  return word;
+  if (/^[a-z]{5}$/.test(word)) return word;
+  if (!WORDS.length) throw new Error('No embedded Wordle answers.');
+  return WORDS[seedFromDate(date) % WORDS.length];
 }
 
 /** FNV-1a of "dailyred:YYYY-MM-DD", never 0. */
